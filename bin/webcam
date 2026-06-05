@@ -1,0 +1,20 @@
+#!/bin/bash
+# webcam — continuous camera feed for Claude. Holds the device open so the LED stays
+# solid ON (your proof I'm looking). Fresh frame at /tmp/kelu_share/face.png.
+OUT=/tmp/kelu_share; PID=$OUT/webcam.pid; DEV="${WEBCAM_DEV:-/dev/video0}"; FPS="${WEBCAM_FPS:-1}"
+mkdir -p "$OUT"
+case "$1" in
+  start)
+    if [ -f "$PID" ] && kill -0 "$(cat "$PID")" 2>/dev/null; then echo "webcam already on (pid $(cat "$PID"))"; exit 0; fi
+    setsid bash -c "ffmpeg -nostdin -loglevel error -f v4l2 -i $DEV -vf fps=$FPS -update 1 -y $OUT/face.png" >/dev/null 2>&1 &
+    echo $! > "$PID"; disown; sleep 2
+    if kill -0 "$(cat "$PID")" 2>/dev/null; then echo "● webcam ON ($DEV) → $OUT/face.png — LED solid"; else echo "✗ failed to open $DEV"; rm -f "$PID"; fi;;
+  stop)
+    [ -f "$PID" ] && kill "$(cat "$PID")" 2>/dev/null; rm -f "$PID"
+    pkill -f "ffmpeg.*$DEV" 2>/dev/null; echo "○ webcam off — LED dark";;
+  status)
+    if [ -f "$PID" ] && kill -0 "$(cat "$PID")" 2>/dev/null; then
+      echo "● on (pid $(cat "$PID")) — frame age $(($(date +%s) - $(stat -c %Y "$OUT/face.png" 2>/dev/null || date +%s)))s"
+    else echo "○ off"; fi;;
+  *) echo "usage: webcam start|stop|status";;
+esac

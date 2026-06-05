@@ -1,0 +1,13 @@
+#!/bin/bash
+# kelu-see — the local EYE. Turns the screen frame into text ON THIS MACHINE (tesseract),
+# so the picture never crosses into the model. Claude reads /tmp/kelu_share/screen.txt (cheap
+# words) instead of the image (expensive pixels). once = single pass, watch = keep parsing.
+OUT=/tmp/kelu_share; IMG="$OUT/latest.png"; TXT="$OUT/screen.txt"; INT="${SEE_INTERVAL:-2}"
+case "${1:-once}" in
+  once)
+    tesseract "$IMG" - 2>/dev/null > "$TXT"; echo "→ $TXT ($(wc -l < "$TXT") lines)";;
+  watch)
+    echo "● kelu-see watching → $TXT (every ${INT}s, local OCR, $0 tokens)"
+    while :; do tesseract "$IMG" - 2>/dev/null > "$TXT.tmp" && mv -f "$TXT.tmp" "$TXT"; sleep "$INT"; done;;
+  *) echo "usage: kelu-see once|watch";;
+esac

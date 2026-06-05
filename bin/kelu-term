@@ -1,0 +1,4 @@
+#!/bin/bash
+# the real terminal KELU runs in — a tmux session 'kelu' in a visible window.
+tmux has-session -t kelu 2>/dev/null || tmux new-session -d -s kelu
+exec wezterm start --class kelu-term -- tmux attach -t kelu

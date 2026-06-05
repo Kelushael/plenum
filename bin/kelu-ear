@@ -1,0 +1,17 @@
+#!/bin/bash
+# kelu-ear — Marcus's voice in. Speak; whisper drops your words into ~/.kelu/inbox.txt,
+# which Claude reads (cheap text, no vision tokens). Echo-gated off Claude's own voice.
+# Headphones recommended so my speaker output doesn't bleed into your mic.
+PID=/tmp/kelu_ear.pid
+case "${1:-start}" in
+  start)
+    if [ -f "$PID" ] && kill -0 "$(cat "$PID")" 2>/dev/null; then echo "ear already on (pid $(cat "$PID"))"; exit 0; fi
+    setsid python3 $HOME/.kelu/ear.py >/tmp/kelu_ear.log 2>&1 &
+    echo $! > "$PID"; disown; echo "● ear ON → ~/.kelu/inbox.txt  (speak; headphones on)";;
+  stop)
+    [ -f "$PID" ] && kill "$(cat "$PID")" 2>/dev/null; rm -f "$PID"
+    pkill -f "kelu/ear.py" 2>/dev/null; echo "○ ear off";;
+  status)
+    if [ -f "$PID" ] && kill -0 "$(cat "$PID")" 2>/dev/null; then echo "● on (pid $(cat "$PID"))"; else echo "○ off"; fi;;
+  *) echo "usage: kelu-ear start|stop|status";;
+esac

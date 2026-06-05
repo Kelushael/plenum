@@ -1,0 +1,2 @@
+#!/bin/bash
+printf 'kelu\t%s\n' "$1" >> "$HOME/.kelu/thread.txt"

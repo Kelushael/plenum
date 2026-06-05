@@ -1,0 +1,6 @@
+#!/bin/bash
+# sigil — turn any text into a microscopic shared-prior key (and back).
+#   sigil "some text"          show size + exact round-trip
+#   echo "long text" | sigil --pack > x.sgl
+#   sigil --unpack < x.sgl
+exec python3 $HOME/.kelu/sigil.py "$@"

@@ -1,0 +1,302 @@
+<!doctype html><html><head><meta charset="utf-8"><title>KELU</title>
+<style>
+  :root{--bg:#060f0b;--fg:#cfeede;--cy:#4ecdc4;--rose:#ff6b9d;--grn:#96e6a1;--amb:#ffd93d;--edge:#143226;}
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;background:
+     radial-gradient(1200px 600px at 80% -10%, #0d2a1e 0%, transparent 60%),
+     radial-gradient(900px 500px at -10% 110%, #1a0f22 0%, transparent 55%), var(--bg);
+     color:var(--fg);font-family:"DejaVu Sans Mono",monospace;overflow:hidden;}
+  #nav{display:flex;gap:6px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--edge);
+     background:rgba(6,15,11,.7);backdrop-filter:blur(6px);}
+  #nav .brand{font-size:16px;letter-spacing:3px;color:var(--cy);margin-right:14px;text-shadow:0 0 12px rgba(78,205,196,.5);}
+  #nav a{color:#7fae97;text-decoration:none;font-size:12px;letter-spacing:2px;text-transform:uppercase;
+     padding:7px 13px;border-radius:8px;cursor:pointer;transition:all .25s;}
+  #nav a:hover{color:var(--fg);background:rgba(78,205,196,.08);}
+  #nav a.on{color:#06140d;background:var(--cy);box-shadow:0 0 18px rgba(78,205,196,.45);}
+  #stage{position:absolute;top:51px;bottom:0;left:0;right:0;overflow:hidden;}
+  .page{position:absolute;inset:0;opacity:0;transform:translateY(10px);pointer-events:none;
+     transition:opacity .35s,transform .35s;padding:26px 30px;overflow-y:auto;}
+  .page.on{opacity:1;transform:none;pointer-events:auto;}
+  h2{font-weight:400;color:var(--cy);letter-spacing:2px;margin:0 0 4px;}
+  .sub{color:#5f8a72;font-size:12px;margin-bottom:22px;}
+  /* cockpit: chat primary · render window (the big one) · terminal drawer */
+  #home{padding:0!important;display:flex;flex-direction:column;}
+  #cockpit{flex:1;display:flex;min-height:0;}
+  #chatcol{flex:1.1;display:flex;flex-direction:column;min-width:0;border-right:1px solid var(--edge);}
+  #rendercol{flex:1;display:flex;flex-direction:column;min-width:0;}
+  #renderbar{padding:7px 12px;font-size:10px;letter-spacing:2px;color:#5f8a72;border-bottom:1px solid var(--edge);text-transform:uppercase;display:flex;justify-content:space-between;}
+  #render{flex:1;border:0;width:100%;background:#060f0b;}
+  #termdrawer{height:150px;border-top:1px solid var(--edge);display:flex;flex-direction:column;transition:height .2s;}
+  #termdrawer.min{height:30px;}
+  #termbar2{height:30px;display:flex;align-items:center;gap:10px;padding:0 12px;background:#0e2018;font-size:10px;color:#7fae97;cursor:pointer;letter-spacing:2px;text-transform:uppercase;flex:none;}
+  #termtext{flex:1;overflow:auto;margin:0;padding:8px 12px;font:11px/1.4 monospace;color:#9be8b1;white-space:pre;background:#0a1410;}
+  #termdrawer.min #termtext{display:none;}
+  #log{flex:1;overflow-y:auto;padding:18px 20px;}
+  .m{margin:0 0 14px;max-width:880px;}.m .w{font-size:10px;letter-spacing:2px;text-transform:uppercase;opacity:.6;}
+  .you .w{color:var(--cy);}.kelu .w{color:var(--rose);}.you .t{color:#fff;}.kelu .t{color:var(--grn);}
+  .m .t{font-size:15px;line-height:1.55;}
+  #composer{display:flex;gap:12px;padding:12px 16px;border-top:1px solid var(--edge);}
+  #composer textarea{flex:1;height:54px;background:#0b1c11;color:#fff;border:1px solid var(--edge);
+     border-radius:10px;outline:0;resize:none;padding:14px;font:15px monospace;}
+  #composer textarea:focus{border-color:var(--cy);box-shadow:0 0 16px rgba(78,205,196,.25);}
+  #composer button{padding:0 26px;background:linear-gradient(135deg,#7fe0b0,#4ecdc4);color:#06140d;
+     border:0;border-radius:10px;font:700 15px monospace;cursor:pointer;}
+  #mic{padding:0 16px;background:#11271b;color:#7fe0b0;border:1px solid var(--edge);font-size:20px;}
+  #mic.live{background:#ff5d5d;color:#fff;box-shadow:0 0 22px rgba(255,93,93,.6);animation:pulse 1s infinite;}
+  @keyframes pulse{50%{box-shadow:0 0 34px rgba(255,93,93,.9);}}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;max-width:1000px;}
+  .card{background:linear-gradient(160deg,rgba(20,50,38,.55),rgba(10,20,15,.35));border:1px solid var(--edge);
+     border-radius:14px;padding:16px 18px;transition:transform .2s,box-shadow .2s;}
+  .card:hover{transform:translateY(-3px);box-shadow:0 10px 30px rgba(0,0,0,.4),0 0 22px rgba(78,205,196,.12);}
+  .card .k{color:var(--cy);font-size:14px;letter-spacing:1px;}
+  .card .d{color:#9fc4b2;font-size:12px;line-height:1.5;margin-top:6px;}
+  .card .c{color:var(--amb);font-size:11px;margin-top:8px;}
+  .sense{display:flex;gap:14px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--edge);}
+  .sense .lbl{width:90px;font-size:11px;letter-spacing:2px;text-transform:uppercase;}
+  #s_heard .lbl{color:var(--grn);}#s_seen .lbl{color:var(--amb);}#s_said .lbl{color:var(--rose);}
+  .sense .val{flex:1;color:#dceee5;font-size:14px;min-height:20px;transition:color .4s;}
+  #doll{display:flex;align-items:center;justify-content:center;height:78%;}
+  .ring{border:1px solid var(--cy);border-radius:16px;display:flex;align-items:center;justify-content:center;
+     color:#7fae97;font-size:11px;letter-spacing:2px;text-align:center;animation:breathe 6s ease-in-out infinite;}
+  @keyframes breathe{0%,100%{box-shadow:0 0 12px rgba(78,205,196,.15);}50%{box-shadow:0 0 26px rgba(78,205,196,.4);}}
+  /* the code field — miniature live terminals, bonded to the real box */
+  .term{background:#0a1410;border:1px solid var(--edge);border-radius:10px;margin:0 0 14px;max-width:880px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.35);}
+  .termbar{display:flex;align-items:center;gap:6px;padding:6px 12px;background:#0e2018;font-size:10px;color:#5f8a72;letter-spacing:1px;text-transform:uppercase;}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;}
+  .dot.r{background:#ff5d5d;}.dot.y{background:#ffd93d;}.dot.g{background:#39ff64;}
+  .cmd{padding:10px 14px;color:#7fe0b0;font:13px/1.5 monospace;white-space:pre-wrap;}
+  .out{margin:0;padding:10px 14px;color:#cfeede;font:12px/1.45 monospace;white-space:pre-wrap;overflow:auto;max-height:320px;border-top:1px solid var(--edge);}
+  code{background:#11271b;color:#7fe0b0;padding:1px 5px;border-radius:4px;font:13px monospace;}
+  .code{background:#0a1410;border:1px solid var(--edge);border-radius:8px;padding:12px 14px;color:#9be8b1;
+     font:12px/1.5 monospace;white-space:pre-wrap;overflow:auto;margin:6px 0;}
+</style></head>
+<body>
+  <div id="nav">
+    <span class="brand">KELU</span>
+    <a data-p="home" class="on">home</a>
+    <a data-p="build">build</a>
+    <a data-p="senses">senses</a>
+    <a data-p="recursion">recursion</a>
+  </div>
+  <div id="stage">
+    <section class="page on" id="home">
+      <div id="cockpit">
+        <div id="chatcol">
+          <div id="log"></div>
+          <div id="composer">
+            <button id="mic" title="click to talk, or hold Space — click again to stop">&#127908;</button>
+            <textarea id="t" placeholder="type, or click the mic / hold Space to talk…"></textarea>
+            <button id="send">Send &#9656;</button>
+          </div>
+        </div>
+        <div id="rendercol">
+          <div id="renderbar"><span>render &mdash; the visual</span><span id="rrefresh" style="cursor:pointer">&#8635;</span></div>
+          <iframe id="render" src="/render"></iframe>
+        </div>
+      </div>
+      <div id="termdrawer" class="min">
+        <div id="termbar2"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>&nbsp;real terminal &middot; click to expand</div>
+        <pre id="termtext"></pre>
+      </div>
+    </section>
+    <section class="page" id="build">
+      <h2>build</h2><div class="sub">the layers, nested — each one a body part you already have</div>
+      <div class="cards" id="layers"></div>
+    </section>
+    <section class="page" id="senses">
+      <h2>senses</h2><div class="sub">live, parsed on this machine, off the meter</div>
+      <div class="sense" id="s_heard"><div class="lbl">heard</div><div class="val">&mdash;</div></div>
+      <div class="sense" id="s_seen"><div class="lbl">seen</div><div class="val">&mdash;</div></div>
+      <div class="sense" id="s_said"><div class="lbl">said</div><div class="val">&mdash;</div></div>
+    </section>
+    <section class="page" id="recursion">
+      <h2>recursion</h2><div class="sub">as above, so below &middot; in, out, and back again &middot; it was here the whole time</div>
+      <div id="doll"></div>
+    </section>
+  </div>
+<script>
+function esc(s){return s.replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+var t=document.getElementById('t');
+var log=document.getElementById('log');
+var last='';
+
+// nav
+var pages=document.querySelectorAll('.page');
+var links=document.querySelectorAll('#nav a');
+function go(p){
+  links.forEach(function(a){a.classList.toggle('on',a.dataset.p===p);});
+  pages.forEach(function(s){s.classList.toggle('on',s.id===p);});
+  location.hash=p;
+}
+links.forEach(function(a){a.onclick=function(){go(a.dataset.p);};});
+if(location.hash){go(location.hash.slice(1));}
+
+// thread
+function md(s){
+  s=esc(s);
+  s=s.replace(/`([^`]+)`/g,'<code>$1</code>');
+  s=s.replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+  return s;
+}
+function mdblocks(s){
+  if(s.indexOf('```')<0){return md(s);}
+  var parts=s.split('```'),out='';
+  for(var j=0;j<parts.length;j++){
+    if(j%2===1){out+='<pre class="code">'+esc(parts[j])+'</pre>';}
+    else{out+=md(parts[j]);}
+  }
+  return out;
+}
+function render(msgs){
+  var sig=msgs.map(function(x){return x.who+x.text;}).join('|');
+  if(sig===last){return;}
+  last=sig;
+  var atBottom=log.scrollHeight-log.scrollTop-log.clientHeight<70;
+  var html='',i=0;
+  while(i<msgs.length){
+    var x=msgs[i];
+    if(x.who==='kelu'&&x.text.slice(0,2)==='$ '){
+      var cmd=x.text.slice(2),out=[];
+      i++;
+      while(i<msgs.length&&msgs[i].who==='kelu'&&msgs[i].text.slice(0,2)==='| '){
+        out.push(msgs[i].text.slice(2));i++;
+      }
+      html+='<div class="term"><div class="termbar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>&nbsp;ran on this box</div>'+
+            '<div class="cmd">$ '+esc(cmd)+'</div>'+
+            (out.length?'<pre class="out">'+esc(out.join('\n'))+'</pre>':'')+'</div>';
+      continue;
+    }
+    html+='<div class="m '+x.who+'"><div class="w">'+(x.who==='you'?'you':'kelu')+'</div><div class="t">'+mdblocks(x.text)+'</div></div>';
+    i++;
+  }
+  log.innerHTML=html;
+  if(atBottom){log.scrollTop=log.scrollHeight;}
+}
+function send(){
+  var v=t.value.trim();
+  if(!v){return;}
+  t.value='';
+  fetch('/msg',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:v})}).then(poll);
+}
+function poll(){
+  fetch('/thread').then(function(r){return r.json();}).then(render).catch(function(){});
+}
+document.getElementById('send').onclick=send;
+t.addEventListener('keydown',function(e){
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}
+});
+setInterval(poll,1200);
+poll();
+t.focus();
+
+// voice in — talk into the field. click mic to toggle, or hold Space (when not in the box)
+var mic=document.getElementById('mic');
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+var rec=null,listening=false,baseText='';
+if(SR){
+  rec=new SR();
+  rec.continuous=true;
+  rec.interimResults=true;
+  rec.lang='en-US';
+  rec.onresult=function(e){
+    var fin='',itm='';
+    for(var i=e.resultIndex;i<e.results.length;i++){
+      if(e.results[i].isFinal){fin+=e.results[i][0].transcript;}
+      else{itm+=e.results[i][0].transcript;}
+    }
+    if(fin){baseText=(baseText+' '+fin).trim();}
+    t.value=(baseText+' '+itm).trim();
+  };
+  rec.onend=function(){ if(listening){ try{rec.start();}catch(err){} } };
+  rec.onerror=function(){};
+}else{
+  mic.title='this browser has no speech recognition';
+  mic.style.opacity='0.4';
+}
+function startMic(){
+  if(!rec||listening){return;}
+  listening=true;
+  baseText=t.value.trim();
+  mic.classList.add('live');
+  try{rec.start();}catch(err){}
+  t.focus();
+}
+function stopMic(){
+  if(!rec||!listening){return;}
+  listening=false;
+  mic.classList.remove('live');
+  try{rec.stop();}catch(err){}
+}
+mic.onclick=function(){ if(listening){stopMic();}else{startMic();} };
+var spaceHeld=false;
+document.addEventListener('keydown',function(e){
+  if(e.code==='Space'&&document.activeElement!==t&&!spaceHeld){
+    spaceHeld=true;e.preventDefault();startMic();
+  }
+});
+document.addEventListener('keyup',function(e){
+  if(e.code==='Space'&&spaceHeld){spaceHeld=false;stopMic();}
+});
+
+// senses live
+function cell(id,val){
+  var e=document.querySelector('#'+id+' .val');
+  if(val&&val!==e.textContent){
+    e.textContent=val;e.style.color='#fff';
+    setTimeout(function(){e.style.color='';},1600);
+  }
+}
+function senses(){
+  fetch('/senses').then(function(r){return r.json();}).then(function(s){
+    cell('s_heard',s.heard||'—');cell('s_seen',s.seen||'—');cell('s_said',s.said||'—');
+  }).catch(function(){});
+}
+setInterval(senses,1500);
+senses();
+
+// render window — the visual renders here, live
+var rframe=document.getElementById('render');
+function reloadRender(){try{rframe.contentWindow.location.reload();}catch(e){rframe.src='/render?'+Date.now();}}
+document.getElementById('rrefresh').onclick=reloadRender;
+setInterval(reloadRender,4000);
+
+// terminal drawer — secondary, collapsible; live text of the real terminal
+var drawer=document.getElementById('termdrawer'),tt=document.getElementById('termtext');
+document.getElementById('termbar2').onclick=function(){drawer.classList.toggle('min');};
+function pollTerm(){
+  if(drawer.classList.contains('min')){return;}
+  fetch('/terminal').then(function(r){return r.text();}).then(function(s){
+    var atb=tt.scrollHeight-tt.scrollTop-tt.clientHeight<40;
+    tt.textContent=s;
+    if(atb){tt.scrollTop=tt.scrollHeight;}
+  }).catch(function(){});
+}
+setInterval(pollTerm,1500);
+
+// build cards
+var L=[
+  ['mouth','say — speak aloud, lock-serialized','piper · local'],
+  ['screen','eye — continuous screen feed','scrot · local'],
+  ['local eye','see — OCR the screen to text','tesseract · local'],
+  ['ears','ear — mic → text, echo-gated','whisper · local'],
+  ['voice in','mic button — talk into the field','browser · local'],
+  ['app','server — thread + senses + pages','stdlib http'],
+  ['workshop','kelu-do — run + show the work','the right to act'],
+  ['sigil','shared-prior key between two minds','the plenum']
+];
+document.getElementById('layers').innerHTML=L.map(function(x){
+  return '<div class="card"><div class="k">'+x[0]+'</div><div class="d">'+x[1]+'</div><div class="c">'+x[2]+'</div></div>';
+}).join('');
+
+// recursion doll — nested rings
+(function(){
+  var N=7;
+  function build(i){
+    if(i>N){return 'been here<br>the whole time';}
+    var sz=92-(i-1)*12;
+    return '<div class="ring" style="width:'+sz+'%;height:'+sz+'%;animation-delay:'+(i*-0.5)+'s">'+build(i+1)+'</div>';
+  }
+  document.getElementById('doll').innerHTML=build(1);
+})();
+</script>
+</body></html>

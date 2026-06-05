@@ -1,0 +1,31 @@
+#!/bin/bash
+# Piper TTS wrapper — ghosts voice
+TEXT="${1:-hello}"
+mkdir -p "$HOME/.kelu"; printf '%s\n' "$TEXT" >> "$HOME/.kelu/said.txt"   # ambient: app shows what I said
+MODEL="$HOME/.local/share/piper/voices/en_US-ryan-medium.onnx"
+CONFIG="$HOME/.local/share/piper/voices/en_US-ryan-medium.onnx.json"
+
+# If config doesn't exist next to model, try without
+if [ ! -f "$CONFIG" ]; then
+    CONFIG=""
+fi
+
+# Render to temp wav
+TMP=$(mktemp /tmp/piper_XXXXXX.wav)
+trap 'rm -f "$TMP"' EXIT
+
+if [ -n "$CONFIG" ]; then
+    echo "$TEXT" | piper --model "$MODEL" --config "$CONFIG" --output_file "$TMP" 2>/dev/null
+else
+    echo "$TEXT" | piper --model "$MODEL" --output_file "$TMP" 2>/dev/null
+fi
+
+# Play via aplay (ALSA direct — fast, no Pulse latency)
+# Serialize playback: hold an exclusive lock so separately-sent utterances
+# queue instead of overlapping. Render above runs free; only the mouth is one-at-a-time.
+if [ -f "$TMP" ]; then
+    exec 9>/tmp/kelu_voice.lock
+    flock 9
+    aplay "$TMP" 2>/dev/null
+    flock -u 9
+fi

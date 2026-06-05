@@ -1,0 +1,57 @@
+<!doctype html><html><head><meta charset="utf-8"><title>KELU</title>
+<style>
+  html,body{margin:0;height:100%;background:#07120a;color:#cfeede;font-family:"DejaVu Sans Mono",monospace;overflow:hidden;}
+  #bar{padding:9px 16px;font-size:13px;color:#4ecdc4;letter-spacing:2px;border-bottom:1px solid #16331f;}
+  #bar b{color:#ff6b9d;}
+  #log{position:absolute;top:38px;bottom:118px;left:0;right:0;overflow-y:auto;padding:18px 20px;}
+  .m{margin:0 0 14px;font-size:15px;line-height:1.55;max-width:860px;}
+  .m .who{font-size:10px;letter-spacing:2px;text-transform:uppercase;opacity:.6;display:block;margin-bottom:3px;}
+  .you .who{color:#4ecdc4;} .kelu .who{color:#ff6b9d;}
+  .you .txt{color:#e8f5e9;} .kelu .txt{color:#9be8b1;}
+  #composer{position:fixed;bottom:42px;left:0;right:0;padding:10px 16px;border-top:1px solid #16331f;background:#07120a;}
+  textarea{width:100%;height:48px;box-sizing:border-box;background:#0b1c11;color:#e8f5e9;
+    border:1px solid #16331f;border-radius:6px;outline:0;resize:none;padding:12px 14px;font-size:15px;line-height:1.4;font-family:inherit;}
+  textarea:focus{border-color:#4ecdc4;}
+  ::selection{background:#4ecdc4;color:#07120a;}
+  #senses{position:fixed;bottom:0;left:0;right:0;height:42px;padding:6px 16px;box-sizing:border-box;
+    border-top:1px solid #0e2415;background:rgba(7,18,10,.9);display:flex;gap:24px;font-size:11px;align-items:center;}
+  .s{flex:1;opacity:.3;transition:opacity 1.2s ease;overflow:hidden;}
+  .s.live{opacity:.85;}
+  .s .k{color:#3a5a45;font-size:9px;letter-spacing:2px;text-transform:uppercase;margin-right:6px;}
+  .s .v{color:#cfeede;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #ear .k{color:#96e6a1;} #eye .k{color:#ffd93d;} #mouth .k{color:#ff6b9d;}
+</style></head>
+<body>
+  <div id="bar">KELU &nbsp;·&nbsp; <b>message channel</b> &nbsp;·&nbsp; type, enter to send — i'm watching</div>
+  <div id="log"></div>
+  <div id="composer">
+    <textarea id="t" autofocus spellcheck="false" placeholder="type a message, enter to send (shift+enter = newline)…"></textarea>
+  </div>
+  <div id="senses">
+    <div class="s" id="ear"><span class="k">heard</span><span class="v">—</span></div>
+    <div class="s" id="eye"><span class="k">seen</span><span class="v">—</span></div>
+    <div class="s" id="mouth"><span class="k">said</span><span class="v">—</span></div>
+  </div>
+<script>
+  const t=document.getElementById('t'), log=document.getElementById('log');
+  let last='';
+  function render(msgs){
+    const sig=msgs.map(m=>m.who+':'+m.text).join('|'); if(sig===last)return; last=sig;
+    const atBottom=log.scrollHeight-log.scrollTop-log.clientHeight<60;
+    log.innerHTML=msgs.map(m=>`<div class="m ${m.who}"><span class="who">${m.who}</span><span class="txt">${esc(m.text)}</span></div>`).join('');
+    if(atBottom)log.scrollTop=log.scrollHeight;
+  }
+  function esc(s){return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+  async function send(){const v=t.value.trim();if(!v)return;t.value='';
+    await fetch('/msg',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:v})});
+    pollThread();}
+  t.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+  async function pollThread(){try{const r=await fetch('/thread');render(await r.json());}catch(e){}}
+  setInterval(pollThread,1200); pollThread(); t.focus();
+  const cell=(id,val)=>{const e=document.getElementById(id),v=e.querySelector('.v');
+    if(val&&val!==v.textContent){v.textContent=val;e.classList.add('live');setTimeout(()=>e.classList.remove('live'),2600);}};
+  async function pollSenses(){try{const s=await(await fetch('/senses')).json();
+    cell('ear',s.heard||'—');cell('eye',s.seen||'—');cell('mouth',s.said||'—');}catch(e){}}
+  setInterval(pollSenses,1500); pollSenses();
+</script>
+</body></html>

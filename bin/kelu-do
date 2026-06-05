@@ -1,0 +1,12 @@
+#!/bin/bash
+# kelu-do "<cmd>" — runs in your REAL terminal (tmux 'kelu', visible) AND mirrors to KELU.
+T="$HOME/.kelu/thread.txt"; cmd="$*"
+tmux has-session -t kelu 2>/dev/null || tmux new-session -d -s kelu
+printf 'kelu\t$ %s\n' "$cmd" >> "$T"
+OUT="/tmp/kelu_do_$$.out"; DONE="$OUT.done"; rm -f "$OUT" "$DONE"
+tmux send-keys -t kelu "{ $cmd ; } 2>&1 | tee $OUT; touch $DONE" Enter
+for i in $(seq 1 60); do [ -f "$DONE" ] && break; sleep 0.5; done
+if [ -f "$OUT" ]; then
+  sed 's/\t/    /g' "$OUT" | head -60 | while IFS= read -r line; do printf 'kelu\t| %s\n' "$line" >> "$T"; done
+fi
+rm -f "$OUT" "$DONE"

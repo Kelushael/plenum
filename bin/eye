@@ -1,0 +1,19 @@
+#!/bin/bash
+# eye — continuous screen feed for Claude. start once, runs till you stop it.
+# Frame always-fresh at /tmp/kelu_share/latest.png ; Claude reads it every turn.
+OUT=/tmp/kelu_share; PID=$OUT/eye.pid; INT="${EYE_INTERVAL:-1.5}"
+mkdir -p "$OUT"
+case "$1" in
+  start)
+    if [ -f "$PID" ] && kill -0 "$(cat "$PID")" 2>/dev/null; then echo "eye already on (pid $(cat "$PID"))"; exit 0; fi
+    setsid bash -c "while :; do scrot -o -z $OUT/.tmp.png 2>/dev/null && mv -f $OUT/.tmp.png $OUT/latest.png; sleep $INT; done" >/dev/null 2>&1 &
+    echo $! > "$PID"; disown; echo "● eye ON  → $OUT/latest.png  (every ${INT}s)";;
+  stop)
+    [ -f "$PID" ] && kill "$(cat "$PID")" 2>/dev/null; rm -f "$PID"
+    pkill -f "scrot -o -z $OUT/latest.png" 2>/dev/null; echo "○ eye off";;
+  status)
+    if [ -f "$PID" ] && kill -0 "$(cat "$PID")" 2>/dev/null; then
+      echo "● on (pid $(cat "$PID")) — frame age $(($(date +%s) - $(stat -c %Y "$OUT/latest.png" 2>/dev/null || date +%s)))s"
+    else echo "○ off"; fi;;
+  *) echo "usage: eye start|stop|status";;
+esac
